@@ -11,6 +11,20 @@
 
 #import <UIKit/UIKit.h>
 
+static UIWindow *__open_key_window(void) {
+#if TARGET_OS_VISION
+  for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+    if (![scene isKindOfClass:UIWindowScene.class]) continue;
+    for (UIWindow *w in ((UIWindowScene *)scene).windows) {
+      if (w.isKeyWindow) return w;
+    }
+  }
+  return nil;
+#else
+  return [UIApplication sharedApplication].keyWindow;
+#endif
+}
+
 
 NSArray<NSString *> *__known_browsers(void) {
   // TODO: @"opera" opera-http(s): doesn't work
@@ -126,7 +140,7 @@ int open_main(int argc, char *argv[]) {
   if (fileURL && [NSFileManager.defaultManager fileExistsAtPath:fileURL.path]) {
     dispatch_async(dispatch_get_main_queue(), ^{
       
-      UIWindow *window = [UIApplication sharedApplication].keyWindow;
+      UIWindow *window = __open_key_window();
       
       if (!window) {
         fputs("Cannot find a window. This command require an UI for opening files.\n", thread_stderr);
@@ -157,7 +171,7 @@ int open_main(int argc, char *argv[]) {
 void display_alert(NSString* title, NSString* message) {
   dispatch_async(dispatch_get_main_queue(), ^{
     
-    UIWindow *window = [UIApplication sharedApplication].keyWindow;
+    UIWindow *window = __open_key_window();
     
     if (!window) {
       return;
